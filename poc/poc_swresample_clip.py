@@ -10,12 +10,12 @@ The script writes raw float32 samples, converts them to signed 16-bit with the
 ffmpeg CLI (which uses swresample), and compares each output sample with the
 saturated value a correct implementation must produce.
 """
-import os
 import shutil
 import struct
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 # (input float value, expected S16 output)
 CASES = [
@@ -30,10 +30,11 @@ CASES = [
 
 
 def run_conversion(values, workdir):
-    in_path = os.path.join(workdir, "in.f32")
-    out_path = os.path.join(workdir, "out.s16")
+    workdir = Path(workdir)
+    in_path = workdir / "in.f32"
+    out_path = workdir / "out.s16"
 
-    with open(in_path, "wb") as f:
+    with in_path.open("wb") as f:
         f.write(b"".join(struct.pack("<f", v) for v in values))
 
     cmd = [
@@ -45,7 +46,7 @@ def run_conversion(values, workdir):
     if result.returncode != 0:
         raise RuntimeError(f"ffmpeg failed: {result.stderr.strip()}")
 
-    with open(out_path, "rb") as f:
+    with out_path.open("rb") as f:
         data = f.read()
     return list(struct.unpack("<%dh" % (len(data) // 2), data))
 
