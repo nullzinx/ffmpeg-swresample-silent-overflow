@@ -9,12 +9,12 @@ Usage:    python3 poc_swresample_s64.py
 The ffmpeg CLI has no raw s64le muxer, so the output is written as WAV with
 pcm_s64le. The script reads the samples back from the WAV data chunk.
 """
-import os
 import shutil
 import struct
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 INT64_MAX = 2**63 - 1
 INT64_MIN = -2**63
@@ -31,7 +31,7 @@ CASES = [
 
 
 def read_wav_samples_s64(path):
-    with open(path, "rb") as f:
+    with path.open("rb") as f:
         data = f.read()
     idx = data.index(b"data")
     size = struct.unpack("<I", data[idx + 4:idx + 8])[0]
@@ -40,10 +40,11 @@ def read_wav_samples_s64(path):
 
 
 def run_conversion(values, workdir):
-    in_path = os.path.join(workdir, "in.f32")
-    out_path = os.path.join(workdir, "out.wav")
+    workdir = Path(workdir)
+    in_path = workdir / "in.f32"
+    out_path = workdir / "out.wav"
 
-    with open(in_path, "wb") as f:
+    with in_path.open("wb") as f:
         f.write(b"".join(struct.pack("<f", v) for v in values))
 
     cmd = [
